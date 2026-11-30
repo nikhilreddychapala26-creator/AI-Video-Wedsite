@@ -15,6 +15,12 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
 .character{border:1px solid #d8e0ef;border-radius:12px;padding:15px;background:#f8faff}
 .character h3{margin:0 0 6px}.character p{line-height:1.45;margin:6px 0}.character img{display:none;width:100%;height:190px;object-fit:contain;background:#edf1f8;border-radius:8px;margin-top:10px}
 .small{font-size:13px;color:#65718a}
+.audio-panel{margin-top:24px;padding:18px;border:1px solid #d8e0ef;border-radius:12px;background:#f8faff}
+.audio-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.audio-control{padding:10px;background:white;border-radius:9px}
+.audio-control label{margin:0 0 8px}.audio-control input[type=range]{width:100%;padding:0;accent-color:#273f91}
+.audio-value{font-variant-numeric:tabular-nums;font-weight:700;color:#273f91}
+@media(max-width:600px){.audio-grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <h1>AI Video Studio</h1>
@@ -28,6 +34,17 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
 <h2>Character Studio</h2>
 <p class="hint">The AI will identify characters in your story and create individual visual descriptions. You can edit names and descriptions or attach your own reference image.</p>
 <div id="characters"></div>
+<section class="audio-panel" aria-labelledby="audioHeading">
+ <h2 id="audioHeading">Audio Mix Targets</h2>
+ <p class="hint">Set the intended balance for the final video mix. Character dialogue stays in front; background music stays low. These targets are saved in this browser and included in the scene plan; actual rendered-audio mixing will be enabled when a video renderer is connected.</p>
+ <div class="audio-grid">
+  <div class="audio-control"><label for="dialogueVolume">Character dialogue <span class="audio-value" id="dialogueValue">100%</span></label><input id="dialogueVolume" type="range" min="0" max="100" value="100"></div>
+  <div class="audio-control"><label for="narrationVolume">Narration / voice-over <span class="audio-value" id="narrationValue">60%</span></label><input id="narrationVolume" type="range" min="0" max="100" value="60"></div>
+  <div class="audio-control"><label for="musicVolume">Background music <span class="audio-value" id="musicValue">18%</span></label><input id="musicVolume" type="range" min="0" max="100" value="18"></div>
+  <div class="audio-control"><label for="sfxVolume">Sound effects <span class="audio-value" id="sfxValue">35%</span></label><input id="sfxVolume" type="range" min="0" max="100" value="35"></div>
+ </div>
+ <p class="small" id="audioStatus" role="status">Recommended balance: dialogue loudest, music quietest.</p>
+</section>
 <div class="actions" style="margin-top:22px"><button id="generateScenesBtn" type="button">Generate Story Scenes</button></div>
 <section id="scenesSection" hidden style="margin-top:24px">
   <h2>Your Story Scenes</h2>
@@ -38,6 +55,14 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
 <script>
 const story=document.getElementById("story"),list=document.getElementById("characters"),status=document.getElementById("status"),createBtn=document.getElementById("createBtn");
 const saved=localStorage.getItem("videoStory");if(saved)story.value=saved;
+const audioDefaults={dialogue:100,narration:60,music:18,sfx:35};
+function readAudioMix(){try{return {...audioDefaults,...JSON.parse(localStorage.getItem("videoAudioMix")||"{}")};}catch{return {...audioDefaults};}}
+function currentAudioMix(){return {dialogue:Number(document.getElementById("dialogueVolume").value),narration:Number(document.getElementById("narrationVolume").value),music:Number(document.getElementById("musicVolume").value),sfx:Number(document.getElementById("sfxVolume").value)};}
+function updateAudioMix(){const mix=currentAudioMix();for(const [key,value] of Object.entries(mix)){document.getElementById(key+"Value").textContent=value+"%";}localStorage.setItem("videoAudioMix",JSON.stringify(mix));}
+const initialMix=readAudioMix();
+for(const [key,value] of Object.entries(initialMix)){const slider=document.getElementById(key+"Volume");if(slider)slider.value=Math.max(0,Math.min(100,Number(value)||0));}
+["dialogue","narration","music","sfx"].forEach(key=>document.getElementById(key+"Volume").addEventListener("input",updateAudioMix));
+updateAudioMix();
 function addCharacter(c={}) {
  const card=document.createElement("article");card.className="character";
  const name=document.createElement("input");name.placeholder="Character name";name.value=c.name||"";
@@ -91,7 +116,7 @@ document.getElementById("generateScenesBtn").addEventListener("click", async () 
  const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\\n");
  const topicWithCast = topic + "\\n\\nUse these exact story character profiles and keep their names and visual identities consistent in every scene:\\n" + characterNotes;
  try {
-  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value}) });
+  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix()}) });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "Scene generation failed (HTTP " + response.status + ").");
   if (!data.story) throw new Error("The AI returned an empty scene plan. Please try again.");

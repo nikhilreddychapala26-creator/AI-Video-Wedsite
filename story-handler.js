@@ -1,4 +1,5 @@
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const clampPercent = (value, fallback) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Number(value))) : fallback;
 const FALLBACK_MODELS = [PRIMARY_MODEL, "gemini-3.6-flash", "gemini-3.5-flash-lite"];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -11,6 +12,13 @@ module.exports = async function handleStory(req, res) {
     const allowedStyles = ["cinematic", "animation", "realistic", "documentary"];
     const requestedStyle = typeof req.body?.style === "string" ? req.body.style : "cinematic";
     const style = allowedStyles.includes(requestedStyle) ? requestedStyle : "cinematic";
+    const requestedMix = req.body?.audioMix && typeof req.body.audioMix === "object" ? req.body.audioMix : {};
+    const audioMix = {
+        dialogue: clampPercent(requestedMix.dialogue, 100),
+        narration: clampPercent(requestedMix.narration, 60),
+        music: clampPercent(requestedMix.music, 18),
+        sfx: clampPercent(requestedMix.sfx, 35)
+    };
 
     if (!topic) {
         return res.status(400).json({ error: "Please enter a story topic." });
@@ -24,6 +32,13 @@ module.exports = async function handleStory(req, res) {
     const prompt = `You are a professional animation film director, character-continuity supervisor, and storyboard artist.
 
 Create a complete, polished, production-ready scene plan for this story in the requested ${style} visual style.
+
+AUDIO MIX TARGETS (percent levels for the eventual video editor; these are instructions, not proof that audio has been rendered):
+- Character dialogue: ${audioMix.dialogue}%
+- Narration / voice-over: ${audioMix.narration}%
+- Background music: ${audioMix.music}%
+- Sound effects: ${audioMix.sfx}%
+Keep character dialogue intelligible and foremost. Duck background music beneath all speech, especially during dialogue. Narration must never overpower character dialogue. Use sound effects selectively and never let them mask speech.
 
 STORY AND CHARACTER PROFILES:
 ${topic}
