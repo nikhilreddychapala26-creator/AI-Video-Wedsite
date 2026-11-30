@@ -19,7 +19,10 @@ module.exports = async function handleStory(req, res) {
 
     if (!topic) return res.status(400).json({ error: "Please enter a story topic." });
 
-    const prompt = `You are a professional animation film director, character-continuity supervisor, and storyboard artist.
+    const continuation = req.body?.continuation === true && typeof req.body?.previousScenes === "string";
+    const previousScenes = continuation ? req.body.previousScenes.trim() : "";
+
+    const prompt = continuation ? `You are continuing an existing production storyboard. Do NOT repeat its character bible, schedule, or earlier scenes. Read the original story and canonical character profiles, then continue directly from the last scene shown below. Preserve the exact plot, character identities, outfits, props, timeline, and intended ending. Start with the next scene number and write the remaining scenes needed to reach a satisfying, faithful ending. If the previous output stopped mid-scene, finish that scene first. End with a clear FINAL SCENE and the continuity checklist.\n\nORIGINAL STORY AND CHARACTER PROFILES:\n${topic}\n\nPREVIOUS STORYBOARD (continuity reference; continue after its final complete point):\n${previousScenes}\n\nReturn only the continuation, with readable headings.` : `You are a professional animation film director, character-continuity supervisor, and storyboard artist.
 Create a polished, production-ready scene plan in ${style} style.
 
 AUDIO MIX TARGETS (for the eventual editor; audio has not been rendered):
@@ -58,7 +61,7 @@ Preserve the user's plot, names, relationships and intended ending. Do not inven
         const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(180000),
+            signal: AbortSignal.timeout(300000),
             body: JSON.stringify({
                 model: OLLAMA_MODEL,
                 stream: false,
@@ -66,7 +69,7 @@ Preserve the user's plot, names, relationships and intended ending. Do not inven
                     { role: "system", content: "You create detailed, coherent film storyboards. Follow the requested structure exactly." },
                     { role: "user", content: prompt }
                 ],
-                options: { temperature: 0.7 }
+                options: { temperature: 0.7, num_predict: 4096, num_ctx: 8192 }
             })
         });
         const data = await response.json().catch(() => ({}));
