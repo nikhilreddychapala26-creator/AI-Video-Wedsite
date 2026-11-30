@@ -45,7 +45,7 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
  </div>
  <p class="small" id="audioStatus" role="status">Recommended balance: dialogue loudest, music quietest.</p>
 </section>
-<div class="actions" style="margin-top:22px"><button id="generateScenesBtn" type="button">Generate Story Scenes</button></div>
+<div class="actions" style="margin-top:22px"><button id="generateScenesBtn" type="button">Generate Story Scenes</button><button id="continueScenesBtn" type="button" disabled>Continue Story Scenes</button></div>
 <section id="scenesSection" hidden style="margin-top:24px">
   <h2>Your Story Scenes</h2>
   <p class="hint">AI-generated scene plan based on your story and character profiles. Review and edit your story before using it for video production.</p>
@@ -122,6 +122,7 @@ document.getElementById("generateScenesBtn").addEventListener("click", async () 
   if (!data.story) throw new Error("The AI returned an empty scene plan. Please try again.");
   output.textContent = data.story;
   localStorage.setItem("videoStoryScenes", data.story);
+  document.getElementById("continueScenesBtn").disabled = false;
   status.textContent = "Your story scenes were generated successfully. Review the scene plan below.";
   section.scrollIntoView({behavior:"smooth",block:"start"});
  } catch (error) {
@@ -132,5 +133,36 @@ document.getElementById("generateScenesBtn").addEventListener("click", async () 
  }
 });
 const savedScenes = localStorage.getItem("videoStoryScenes");
-if (savedScenes) { document.getElementById("sceneOutput").textContent = savedScenes; document.getElementById("scenesSection").hidden = false; }
+if (savedScenes) { document.getElementById("sceneOutput").textContent = savedScenes; document.getElementById("scenesSection").hidden = false; document.getElementById("continueScenesBtn").disabled = false; }
+
+document.getElementById("continueScenesBtn").addEventListener("click", async () => {
+ const topic = story.value.trim();
+ const previousScenes = localStorage.getItem("videoStoryScenes") || "";
+ if (!topic || !previousScenes) { status.textContent = "Generate the first story scenes before continuing."; return; }
+ const characters = [...list.querySelectorAll(".character")].map(card => {
+  const fields = [...card.querySelectorAll("input:not([type=file]), textarea")];
+  return { name: fields[0]?.value.trim() || "", role: fields[1]?.value.trim() || "", age: fields[2]?.value.trim() || "", appearance: fields[3]?.value.trim() || "", clothing: fields[4]?.value.trim() || "", personality: fields[5]?.value.trim() || "" };
+ }).filter(c => c.name || c.role || c.appearance);
+ const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\\n");
+ const topicWithCast = topic + "\\n\\nCanonical character profiles (keep identities consistent):\\n" + characterNotes;
+ const button = document.getElementById("continueScenesBtn");
+ const output = document.getElementById("sceneOutput");
+ button.disabled = true; button.textContent = "Continuing Story...";
+ status.textContent = "Continuing from the last generated scene. Please keep this page open...";
+ try {
+  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),continuation:true,previousScenes}) });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || "Story continuation failed (HTTP " + response.status + ").");
+  if (!data.story) throw new Error("The AI returned no additional scenes.");
+  const combined = previousScenes + "\\n\\n" + data.story;
+  output.textContent = combined;
+  localStorage.setItem("videoStoryScenes", combined);
+  status.textContent = "More story scenes were added. You can continue again if the story still needs an ending.";
+  output.scrollIntoView({behavior:"smooth",block:"end"});
+ } catch (error) {
+  status.textContent = "Could not continue the story: " + error.message;
+ } finally {
+  button.disabled = false; button.textContent = "Continue Story Scenes";
+ }
+});
 </script></body></html>
