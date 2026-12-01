@@ -1,5 +1,6 @@
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
+const fs = require("node:fs");
 const run = promisify(execFile);
 
 async function checkFfmpeg() {
@@ -20,6 +21,18 @@ async function checkFfprobe() {
     }
 }
 
+async function checkPiper() {
+    let voices = {};
+    try { voices = JSON.parse(process.env.PIPER_VOICES_JSON || "{}"); } catch { return { available: false, message: "PIPER_VOICES_JSON is not valid JSON." }; }
+    const voiceEntries = Object.entries(voices).filter(([, model]) => typeof model === "string" && model);
+    if (!voiceEntries.length) return { available: false, message: "No local Piper character voice models are configured." };
+    try {
+        await fs.promises.access(voiceEntries[0][1], fs.constants.R_OK);
+        await run(process.env.PIPER_BINARY || "piper", ["--help"], { timeout: 5000, windowsHide: true });
+        return { available: true, configuredCharacters: voiceEntries.map(([name]) => name) };
+    } catch { return { available: false, message: "Piper executable or configured voice model is unavailable." }; }
+}
+
 async function checkOllama() {
     const base = (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
     try {
@@ -33,11 +46,12 @@ async function checkOllama() {
 }
 
 module.exports = async function handleHealth(req, res) {
-    const [ffmpeg, ffprobe, ollama] = await Promise.all([checkFfmpeg(), checkFfprobe(), checkOllama()]);
+    const [ffmpeg, ffprobe, ollama, piper] = await Promise.all([checkFfmpeg(), checkFfprobe(), checkOllama(), checkPiper()]);
     res.json({
         status: ffmpeg.available && ffprobe.available && ollama.available ? "ready-for-local-story-and-render-tools" : "setup-required",
         capabilities: {
             storyGeneration: { available: ollama.available, ...ollama },
+            characterTextToSpeech: piper,
             mp4RenderingTool: { available: ffmpeg.available && ffprobe.available, ffmpeg, ffprobe }
         },
         note: "This checks local prerequisites only. It does not generate video, synthesize voices, or perform lip-sync."
