@@ -6,6 +6,7 @@ const handleCharacters = require("./characters-handler");
 const handleHealth = require("./health-handler");
 const handleRender = require("./render-handler");
 const handleTts = require("./tts-handler");
+const handleLipSync = require("./lipsync-handler");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -34,6 +35,7 @@ app.post("/api/characters", handleCharacters);
 app.get("/api/health", handleHealth);
 app.post("/api/render", handleRender);
 app.post("/api/tts", handleTts);
+app.post("/api/lipsync", handleLipSync);
 
 if (require.main === module) {
     app.listen(PORT, () => console.log(`AI Video Studio server running at http://localhost:${PORT}`));
