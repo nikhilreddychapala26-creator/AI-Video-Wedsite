@@ -15,7 +15,17 @@ module.exports = async function handleStory(req, res) {
     const durationMinutes = [5, 10, 15, 20].includes(Number(requestedProduction.durationMinutes)) ? Number(requestedProduction.durationMinutes) : 5;
     const dialogueLanguage = ["English", "Telugu", "English and Telugu"].includes(requestedProduction.dialogueLanguage) ? requestedProduction.dialogueLanguage : "English";
     const voiceStyle = typeof requestedProduction.voiceStyle === "string" ? requestedProduction.voiceStyle.slice(0, 120) : "Distinct consistent voices per character";
+    const allowedAnimationModes = ["2D", "3D", "Mixed 2D + 3D"];
+    const requestedAnimationMode = requestedProduction.animationMode;
+    const animationMode = allowedAnimationModes.includes(requestedAnimationMode) ? requestedAnimationMode : "3D";
+    const animationDirection = animationMode === "2D"
+        ? "Create every scene as 2D animation: flat or hand-drawn illustrated characters and backgrounds, layered artwork, expressive 2D poses, and clear instructions for 2D motion. Do not describe 3D models or 3D rendering."
+        : animationMode === "Mixed 2D + 3D"
+            ? "Create a deliberate hybrid 2D + 3D animation: specify which elements are 2D (such as characters, effects or illustrated overlays) and which are 3D (such as environments, props or camera space) in every scene. Keep the chosen hybrid technique visually coherent."
+            : "Create every scene as 3D animation: volumetric 3D characters, modeled environments and props, spatial camera movement, lighting and depth. Do not describe flat 2D-only artwork.";
     const productionBrief = `VIDEO PRODUCTION TARGETS (planning only; no video has been rendered):
+- Animation format: ${animationMode}
+- ${animationDirection}
 - Aspect ratio: ${aspectRatio} (${aspectRatio === "9:16" ? "vertical Shorts/Reels" : "widescreen long-form"})
 - Target runtime: ${durationMinutes} minutes
 - Dialogue language: ${dialogueLanguage}
