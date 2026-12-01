@@ -11,6 +11,15 @@ async function checkFfmpeg() {
     }
 }
 
+async function checkFfprobe() {
+    try {
+        const { stdout } = await run("ffprobe", ["-version"], { timeout: 5000, windowsHide: true });
+        return { available: true, version: stdout.split("\\n")[0] || "FFprobe available" };
+    } catch {
+        return { available: false, message: "FFprobe was not found on PATH." };
+    }
+}
+
 async function checkOllama() {
     const base = (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
     try {
@@ -24,12 +33,12 @@ async function checkOllama() {
 }
 
 module.exports = async function handleHealth(req, res) {
-    const [ffmpeg, ollama] = await Promise.all([checkFfmpeg(), checkOllama()]);
+    const [ffmpeg, ffprobe, ollama] = await Promise.all([checkFfmpeg(), checkFfprobe(), checkOllama()]);
     res.json({
-        status: ffmpeg.available && ollama.available ? "ready-for-local-story-and-render-tools" : "setup-required",
+        status: ffmpeg.available && ffprobe.available && ollama.available ? "ready-for-local-story-and-render-tools" : "setup-required",
         capabilities: {
             storyGeneration: { available: ollama.available, ...ollama },
-            mp4RenderingTool: ffmpeg
+            mp4RenderingTool: { available: ffmpeg.available && ffprobe.available, ffmpeg, ffprobe }
         },
         note: "This checks local prerequisites only. It does not generate video, synthesize voices, or perform lip-sync."
     });
