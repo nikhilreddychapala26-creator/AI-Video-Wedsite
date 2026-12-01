@@ -64,3 +64,10 @@ This is an editing/assembly step for **existing uploaded clips**. It does not cr
 - Character-specific TTS voice IDs and speech synthesis.
 - Real lip-sync generation.
 - Automated end-to-end tests using real video and audio fixtures.
+
+
+## First local video-generation milestone
+
+Open `http://localhost:3000/video-generation` or use the link in the main studio. Upload up to 12 scene images in story order, choose vertical 9:16 or widescreen 16:9, and render a draft MP4. The `POST /api/generate-video` endpoint uses FFmpeg `zoompan` to add gentle camera motion to still images and joins the scenes into one H.264 MP4.
+
+This is a local **still-image-to-motion-video** renderer, not text-to-video or AI-generated character motion. It requires FFmpeg on PATH. The next milestones are automatic scene-image generation, per-scene duration/transition controls, audio alignment, and then evaluation of a true local image-to-video model against the laptop's hardware limits.
