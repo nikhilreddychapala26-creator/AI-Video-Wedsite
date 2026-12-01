@@ -8,9 +8,9 @@ const run = promisify(execFile);
 
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 100 * 1024 * 1024, files: 32 }
+    limits: { fileSize: 100 * 1024 * 1024, files: 12 }
 }).fields([
-    { name: "clips", maxCount: 30 },
+    { name: "clips", maxCount: 10 },
     { name: "music", maxCount: 1 },
     { name: "sfx", maxCount: 1 }
 ]);
