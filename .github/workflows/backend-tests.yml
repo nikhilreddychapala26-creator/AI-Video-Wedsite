@@ -13,5 +13,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: node --check server.js && node --check story-handler.js && node --check characters-handler.js && node --check health-handler.js && node --check render-handler.js
+      - run: node --check server.js && node --check story-handler.js && node --check characters-handler.js && node --check health-handler.js && node --check render-handler.js && node --check tts-handler.js
       - run: npm test
