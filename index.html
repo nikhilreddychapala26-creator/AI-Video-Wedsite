@@ -54,6 +54,16 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
   <div class="audio-control"><label for="sfxVolume">Sound effects <span class="audio-value" id="sfxValue">35%</span></label><input id="sfxVolume" type="range" min="0" max="100" value="35"></div>
  </div>
  <p class="small" id="audioStatus" role="status">Recommended balance: dialogue loudest, music quietest.</p>
+ <div class="audio-control" style="margin-top:14px">
+  <label for="videoClips">Video clips to combine (MP4/MOV; clips should contain audio)</label>
+  <input id="videoClips" type="file" accept="video/*" multiple>
+  <label for="musicFile">Optional background music</label><input id="musicFile" type="file" accept="audio/*">
+  <label for="sfxFile">Optional sound effects track</label><input id="sfxFile" type="file" accept="audio/*">
+  <button id="renderVideoBtn" type="button" style="margin-top:14px;width:100%">Render MP4 with FFmpeg</button>
+  <p class="small">Local render only. Upload limit: 100 MB per file, up to 30 video clips. The server needs FFmpeg installed and available on PATH. Music and SFX tracks loop for the clip duration.</p>
+  <p id="renderStatus" role="status" aria-live="polite"></p>
+  <a id="renderDownload" hidden download>Download rendered MP4</a>
+ </div>
 </section>
 <div class="actions" style="margin-top:22px"><button id="generateScenesBtn" type="button">Generate Story Scenes</button><button id="continueScenesBtn" type="button" disabled>Continue Story Scenes</button></div>
 <section id="scenesSection" hidden style="margin-top:24px">
@@ -73,6 +83,36 @@ const initialMix=readAudioMix();
 for(const [key,value] of Object.entries(initialMix)){const slider=document.getElementById(key+"Volume");if(slider)slider.value=Math.max(0,Math.min(100,Number(value)||0));}
 ["dialogue","narration","music","sfx"].forEach(key=>document.getElementById(key+"Volume").addEventListener("input",updateAudioMix));
 updateAudioMix();
+document.getElementById("renderVideoBtn").addEventListener("click", async () => {
+ const clips=[...document.getElementById("videoClips").files];
+ const music=document.getElementById("musicFile").files[0];
+ const sfx=document.getElementById("sfxFile").files[0];
+ const renderStatus=document.getElementById("renderStatus");
+ const link=document.getElementById("renderDownload");
+ if(!clips.length){renderStatus.textContent="Select at least one video clip.";return;}
+ const form=new FormData();
+ clips.forEach(file=>form.append("clips",file));
+ if(music)form.append("music",music);
+ if(sfx)form.append("sfx",sfx);
+ const mix=currentAudioMix();
+ form.append("aspectRatio",document.getElementById("aspectRatio").value);
+ form.append("dialogueVolume",String(mix.dialogue));
+ form.append("musicVolume",String(mix.music));
+ form.append("sfxVolume",String(mix.sfx));
+ const button=document.getElementById("renderVideoBtn");
+ button.disabled=true;button.textContent="Rendering MP4...";
+ renderStatus.textContent="Uploading clips and rendering locally. Keep this page open...";
+ link.hidden=true;
+ try{
+  const response=await fetch("/api/render",{method:"POST",body:form});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Render failed (HTTP "+response.status+").");
+  link.href=data.file;link.textContent="Download MP4 ("+data.resolution+", "+data.clipsCombined+" clips)";link.hidden=false;
+  renderStatus.textContent="MP4 render completed. Music: "+(data.musicMixed?"mixed":"not added")+". Sound effects: "+(data.sfxMixed?"mixed":"not added")+".";
+ }catch(error){renderStatus.textContent="MP4 render failed: "+error.message;}
+ finally{button.disabled=false;button.textContent="Render MP4 with FFmpeg";}
+});
+
 function addCharacter(c={}) {
  const card=document.createElement("article");card.className="character";
  const name=document.createElement("input");name.placeholder="Character name";name.value=c.name||"";
