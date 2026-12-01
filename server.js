@@ -4,6 +4,7 @@ const path = require("path");
 const handleStory = require("./story-handler");
 const handleCharacters = require("./characters-handler");
 const handleHealth = require("./health-handler");
+const handleRender = require("./render-handler");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,6 +31,7 @@ app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.post("/api/story", handleStory);
 app.post("/api/characters", handleCharacters);
 app.get("/api/health", handleHealth);
+app.post("/api/render", handleRender);
 
 if (require.main === module) {
     app.listen(PORT, () => console.log(`AI Video Studio server running at http://localhost:${PORT}`));
