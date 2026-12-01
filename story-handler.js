@@ -10,6 +10,20 @@ module.exports = async function handleStory(req, res) {
     const requestedStyle = typeof req.body?.style === "string" ? req.body.style : "cinematic";
     const style = allowedStyles.includes(requestedStyle) ? requestedStyle : "cinematic";
     const requestedMix = req.body?.audioMix && typeof req.body.audioMix === "object" ? req.body.audioMix : {};
+    const requestedProduction = req.body?.production && typeof req.body.production === "object" ? req.body.production : {};
+    const aspectRatio = requestedProduction.aspectRatio === "16:9" ? "16:9" : "9:16";
+    const durationMinutes = [5, 10, 15, 20].includes(Number(requestedProduction.durationMinutes)) ? Number(requestedProduction.durationMinutes) : 5;
+    const dialogueLanguage = ["English", "Telugu", "English and Telugu"].includes(requestedProduction.dialogueLanguage) ? requestedProduction.dialogueLanguage : "English";
+    const voiceStyle = typeof requestedProduction.voiceStyle === "string" ? requestedProduction.voiceStyle.slice(0, 120) : "Distinct consistent voices per character";
+    const productionBrief = `VIDEO PRODUCTION TARGETS (planning only; no video has been rendered):
+- Aspect ratio: ${aspectRatio} (${aspectRatio === "9:16" ? "vertical Shorts/Reels" : "widescreen long-form"})
+- Target runtime: ${durationMinutes} minutes
+- Dialogue language: ${dialogueLanguage}
+- Character voice direction: ${voiceStyle}
+- Divide the storyboard into scenes paced to fit the target runtime; estimate each scene duration and ensure total scene time is approximately ${durationMinutes} minutes.
+- Write spoken dialogue in the selected language(s). For English and Telugu, provide natural corresponding lines in both languages.
+- Include explicit per-character dialogue labels and emotional/performance directions to support later voice assignment and lip-sync.`;
+
     const audioMix = {
         dialogue: clampPercent(requestedMix.dialogue, 100),
         narration: clampPercent(requestedMix.narration, 60),
@@ -22,8 +36,8 @@ module.exports = async function handleStory(req, res) {
     const continuation = req.body?.continuation === true && typeof req.body?.previousScenes === "string";
     const previousScenes = continuation ? req.body.previousScenes.trim() : "";
 
-    const prompt = continuation ? `You are continuing an existing production storyboard. Do NOT repeat its character bible, schedule, or earlier scenes. Read the original story and canonical character profiles, then continue directly from the last scene shown below. Preserve the exact plot, character identities, outfits, props, timeline, and intended ending. Start with the next scene number and write the remaining scenes needed to reach a satisfying, faithful ending. If the previous output stopped mid-scene, finish that scene first. End with a clear FINAL SCENE and the continuity checklist.\n\nORIGINAL STORY AND CHARACTER PROFILES:\n${topic}\n\nPREVIOUS STORYBOARD (continuity reference; continue after its final complete point):\n${previousScenes}\n\nReturn only the continuation, with readable headings.` : `You are a professional animation film director, character-continuity supervisor, and storyboard artist.
-Create a polished, production-ready scene plan in ${style} style.
+    const prompt = continuation ? `You are continuing an existing production storyboard. Do NOT repeat its character bible, schedule, or earlier scenes. ${productionBrief} Read the original story and canonical character profiles, then continue directly from the last scene shown below. Preserve the exact plot, character identities, outfits, props, timeline, and intended ending. Start with the next scene number and write the remaining scenes needed to reach a satisfying, faithful ending. If the previous output stopped mid-scene, finish that scene first. End with a clear FINAL SCENE and the continuity checklist.\n\nORIGINAL STORY AND CHARACTER PROFILES:\n${topic}\n\nPREVIOUS STORYBOARD (continuity reference; continue after its final complete point):\n${previousScenes}\n\nReturn only the continuation, with readable headings.` : `You are a professional animation film director, character-continuity supervisor, and storyboard artist.
+Create a polished, production-ready scene plan in ${style} style.\n\n${productionBrief}
 
 AUDIO MIX TARGETS (for the eventual editor; audio has not been rendered):
 - Character dialogue: ${audioMix.dialogue}%
