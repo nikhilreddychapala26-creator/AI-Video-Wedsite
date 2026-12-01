@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Video Generation – AI Video Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 16px;background:#eaf1ff;color:#172342;font-family:Arial,sans-serif}main{max-width:850px;margin:auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 8px 28px #19335b20}h1,h2{text-align:center}p{line-height:1.55;color:#52617d}label{display:block;font-weight:700;margin:18px 0 8px}input,select{width:100%;padding:12px;border:1px solid #aab8d0;border-radius:8px;font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:9px;background:#273f91;color:white;font-size:16px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hint{padding:14px;background:#f4f7ff;border-radius:10px}.status{min-height:28px;margin-top:14px}.preview{width:100%;max-height:480px;background:#111;border-radius:10px;margin-top:14px}a{display:inline-block;margin-top:14px;color:#273f91;font-weight:700}
+</style></head>
+<body><main>
+<p><a href="/">← Back to AI Video Studio</a></p>
+<h1>AI Video Generation</h1>
+<p>Turn storyboard scene images into a continuous MP4 draft with gentle camera movement.</p>
+<div class="hint"><b>First milestone:</b> this local renderer creates motion from still images using FFmpeg pan/zoom. It is not yet text-to-video or AI-generated character motion. The next milestone will connect image generation and then a true animation model where the laptop can support it.</div>
+<form id="form">
+<label for="scenes">Upload scene images in story order (PNG, JPG, WebP)</label>
+<input id="scenes" name="scenes" type="file" accept="image/png,image/jpeg,image/webp" multiple required>
+<label for="aspectRatio">Video format</label>
+<select id="aspectRatio" name="aspectRatio"><option value="9:16">Vertical 9:16 – Shorts / Reels</option><option value="16:9">Widescreen 16:9 – YouTube</option></select>
+<label for="secondsPerScene">Seconds per scene</label>
+<select id="secondsPerScene" name="secondsPerScene"><option value="3">3 seconds</option><option value="4" selected>4 seconds</option><option value="5">5 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select>
+<button id="render" type="submit">Generate Motion Video MP4</button>
+</form>
+<p id="status" class="status" role="status"></p>
+<video id="preview" class="preview" controls hidden></video>
+<a id="download" hidden download>Download MP4</a>
+</main>
+<script>
+const form=document.getElementById("form"),button=document.getElementById("render"),status=document.getElementById("status"),preview=document.getElementById("preview"),download=document.getElementById("download");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const files=document.getElementById("scenes").files;
+ if(!files.length){status.textContent="Please select at least one scene image.";return;}
+ if(files.length>12){status.textContent="The first version supports up to 12 scene images.";return;}
+ const data=new FormData();
+ for(const file of files)data.append("scenes",file);
+ data.append("aspectRatio",document.getElementById("aspectRatio").value);
+ data.append("secondsPerScene",document.getElementById("secondsPerScene").value);
+ button.disabled=true;button.textContent="Rendering video...";status.textContent="FFmpeg is creating camera motion for each scene. Keep this page open.";
+ preview.hidden=true;download.hidden=true;
+ try{
+  const response=await fetch("/api/generate-video",{method:"POST",body:data});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Video generation failed.");
+  preview.src=result.file;preview.hidden=false;preview.load();
+  download.href=result.file;download.hidden=false;
+  status.textContent="Created "+result.scenesRendered+" scenes · "+result.totalSeconds+" seconds · "+result.resolution+". This is a pan/zoom motion draft from still images.";
+ }catch(error){status.textContent="Could not generate video: "+error.message;}
+ finally{button.disabled=false;button.textContent="Generate Motion Video MP4";}
+});
+</script></body></html>
