@@ -10,7 +10,7 @@ A story-to-storyboard web app built with Express and a local Ollama model, with 
 4. Choose 9:16 or 16:9, 5/10/15/20-minute storyboard runtime, English/Telugu/bilingual dialogue instructions, and character voice direction.
 5. Generate or continue a continuity-aware storyboard with scene pacing and dialogue/performance directions.
 6. Upload up to 10 existing video clips, plus optional background music and SFX tracks, then request an MP4 assembly.
-7. Check local prerequisites at `GET /api/health` for Ollama, FFmpeg and FFprobe.
+7. Optionally synthesize character dialogue with local Piper TTS when voice models are configured.\n8. Upload generated WAV voice tracks with video clips, optional music and SFX for MP4 assembly.\n9. Check local prerequisites at `GET /api/health` for Ollama, Piper, FFmpeg and FFprobe.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Requirements:
 - Node.js 22 or a current compatible LTS release
 - Ollama running at `http://127.0.0.1:11434`
 - A model available in Ollama (default: `llama3.2`)
-- FFmpeg and FFprobe installed and available on PATH
+- FFmpeg and FFprobe installed and available on PATH\n- Optional: Piper executable installed and local `.onnx` voice models downloaded
 
 Install and start:
 
@@ -35,15 +35,15 @@ Optional environment variables:
 - `OLLAMA_BASE_URL` — Ollama URL (default `http://127.0.0.1:11434`)
 - `OLLAMA_MODEL` — model name (default `llama3.2`)
 
-## MP4 assembly
+## Local character voice synthesis (optional)\n\nThe app exposes `POST /api/tts` for one character dialogue line. Set `PIPER_VOICES_JSON` to a JSON object mapping exact character names to local Piper model paths. Set `PIPER_BINARY` if the executable is not named `piper` on PATH. For example, configure separate local model paths for `Aru` and `Mother` in the server environment. The character card sends the name and dialogue to Piper and provides a WAV preview. This is local speech synthesis, not voice cloning. Check each downloaded voice model license before use.\n\n## MP4 assembly
 
-The website's Render MP4 panel posts to `POST /api/render`. Upload video files using the `clips` field, and optional audio files using `music` and `sfx`. The renderer normalizes clips to the selected 9:16 or 16:9 canvas, joins them in upload order, mixes optional looping audio tracks, and encodes H.264/AAC MP4 output. Clips without an audio stream receive a generated silent audio track so they can be concatenated with clips that contain audio.
+The website's Render MP4 panel posts to `POST /api/render`. Upload video files using the `clips` field, optional generated dialogue WAVs using `voices`, and optional audio files using `music` and `sfx`. The renderer normalizes clips to the selected 9:16 or 16:9 canvas, joins them in upload order, mixes optional looping audio tracks, and encodes H.264/AAC MP4 output. Clips without an audio stream receive a generated silent audio track so they can be concatenated with clips that contain audio.
 
-Limits: 10 video clips, 100 MB per uploaded file, 12 files per request. Rendering is performed on the machine running the Node server; keep the page open until it finishes. Generated files are stored in the ignored `renders/` directory and served from `/renders/<filename>`.
+Limits: 10 video clips, 10 voice tracks, one music track and one SFX track; 100 MB per uploaded file, 22 files per request. Rendering is performed on the machine running the Node server; keep the page open until it finishes. Generated files are stored in the ignored `renders/` directory and served from `/renders/<filename>`.
 
 ## Capability boundaries
 
-This is an editing/assembly step for **existing uploaded clips**. It does not create video clips from text or images. The storyboard's face/wardrobe continuity instructions do not guarantee identical generated faces. Reference images are not yet passed to an image/video generation provider. Actual character-specific TTS voice generation and real lip-sync are not yet connected. Music/SFX tracks can be mixed during MP4 assembly, but the app does not yet generate those audio assets.
+This is an editing/assembly step for **existing uploaded clips**. It does not create video clips from text or images. The storyboard's face/wardrobe continuity instructions do not guarantee identical generated faces. Reference images are not yet passed to an image/video generation provider. Actual character-specific TTS voice generation and real lip-sync are not yet connected. Piper can synthesize configured character dialogue locally. Music/SFX tracks can be mixed during MP4 assembly, but the app does not yet generate those audio assets.
 
 ## Implemented in this branch
 
@@ -52,7 +52,7 @@ This is an editing/assembly step for **existing uploaded clips**. It does not cr
 - 5/10/15/20-minute storyboard runtime targets.
 - English, Telugu, or bilingual dialogue instructions.
 - Character voice direction and storyboard continuity prompts.
-- Browser-side reference image preview.
+- Browser-side reference image preview.\n- Optional local Piper per-character dialogue synthesis and WAV preview, when voice models are configured.\n- Character voice WAV track mixing in the MP4 renderer.
 - Local Ollama/FFmpeg/FFprobe readiness endpoint.
 - FFmpeg MP4 assembly for uploaded clips, with optional music/SFX mixing.
 - Automated tests for story production settings and a GitHub Actions workflow for syntax checks and tests.
