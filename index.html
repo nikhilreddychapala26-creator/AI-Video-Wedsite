@@ -66,6 +66,15 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
   <a id="renderDownload" hidden download>Download rendered MP4</a>
  </div>
 </section>
+<section class="audio-panel" aria-labelledby="lipSyncHeading" style="margin-top:22px">
+ <h2 id="lipSyncHeading">Lip-Sync Studio (Local Wav2Lip)</h2>
+ <p class="hint">Upload a face video and the character dialogue WAV generated above. This requires a separately installed Wav2Lip repository, Python dependencies and checkpoint model on the server.</p>
+ <label for="lipSyncVideo">Face video</label><input id="lipSyncVideo" type="file" accept="video/*">
+ <label for="lipSyncAudio">Character dialogue audio</label><input id="lipSyncAudio" type="file" accept="audio/*">
+ <button id="runLipSyncBtn" type="button" style="margin-top:12px;width:100%">Generate Lip-Sync Video</button>
+ <p id="lipSyncStatus" role="status" aria-live="polite"></p>
+ <video id="lipSyncPreview" controls style="display:none;width:100%;max-height:420px"></video>
+</section>
 <div class="actions" style="margin-top:22px"><button id="generateScenesBtn" type="button">Generate Story Scenes</button><button id="continueScenesBtn" type="button" disabled>Continue Story Scenes</button></div>
 <section id="scenesSection" hidden style="margin-top:24px">
   <h2>Your Story Scenes</h2>
@@ -115,6 +124,25 @@ document.getElementById("renderVideoBtn").addEventListener("click", async () => 
   renderStatus.textContent="MP4 render completed. Character voice tracks mixed: "+(data.characterVoiceTracksMixed||0)+". Music: "+(data.musicMixed?"mixed":"not added")+". Sound effects: "+(data.sfxMixed?"mixed":"not added")+".";
  }catch(error){renderStatus.textContent="MP4 render failed: "+error.message;}
  finally{button.disabled=false;button.textContent="Render MP4 with FFmpeg";}
+});
+
+document.getElementById("runLipSyncBtn").addEventListener("click",async()=>{
+ const video=document.getElementById("lipSyncVideo").files[0];
+ const audio=document.getElementById("lipSyncAudio").files[0];
+ const status=document.getElementById("lipSyncStatus");
+ const preview=document.getElementById("lipSyncPreview");
+ if(!video||!audio){status.textContent="Select both a face video and a dialogue audio file.";return;}
+ const form=new FormData();form.append("faceVideo",video);form.append("audio",audio);
+ const button=document.getElementById("runLipSyncBtn");button.disabled=true;button.textContent="Generating lip-sync...";
+ status.textContent="Running local Wav2Lip inference. This can take several minutes...";preview.style.display="none";
+ try{
+  const response=await fetch("/api/lipsync",{method:"POST",body:form});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Lip-sync failed.");
+  preview.src=data.video;preview.style.display="block";preview.load();
+  status.textContent="Lip-sync video generated. Review the preview before using it in the final edit.";
+ }catch(error){status.textContent="Lip-sync unavailable: "+error.message;}
+ finally{button.disabled=false;button.textContent="Generate Lip-Sync Video";}
 });
 
 function addCharacter(c={}) {
