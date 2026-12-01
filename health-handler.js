@@ -1,6 +1,7 @@
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const fs = require("node:fs");
+const path = require("node:path");
 const run = promisify(execFile);
 
 async function checkFfmpeg() {
@@ -33,6 +34,16 @@ async function checkPiper() {
     } catch { return { available: false, message: "Piper executable or configured voice model is unavailable." }; }
 }
 
+async function checkLipSync() {
+    const repository = process.env.WAV2LIP_REPO;
+    const checkpoint = process.env.WAV2LIP_CHECKPOINT;
+    if (!repository || !checkpoint) return { available: false, message: "WAV2LIP_REPO and WAV2LIP_CHECKPOINT are not configured." };
+    try {
+        await Promise.all([fs.promises.access(path.join(repository, "inference.py"), fs.constants.R_OK), fs.promises.access(checkpoint, fs.constants.R_OK)]);
+        return { available: true, repositoryConfigured: true, checkpointConfigured: true };
+    } catch { return { available: false, message: "Wav2Lip inference script or checkpoint is missing." }; }
+}
+
 async function checkOllama() {
     const base = (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
     try {
@@ -46,12 +57,13 @@ async function checkOllama() {
 }
 
 module.exports = async function handleHealth(req, res) {
-    const [ffmpeg, ffprobe, ollama, piper] = await Promise.all([checkFfmpeg(), checkFfprobe(), checkOllama(), checkPiper()]);
+    const [ffmpeg, ffprobe, ollama, piper, lipSync] = await Promise.all([checkFfmpeg(), checkFfprobe(), checkOllama(), checkPiper(), checkLipSync()]);
     res.json({
         status: ffmpeg.available && ffprobe.available && ollama.available ? "ready-for-local-story-and-render-tools" : "setup-required",
         capabilities: {
             storyGeneration: { available: ollama.available, ...ollama },
             characterTextToSpeech: piper,
+            lipSync,
             mp4RenderingTool: { available: ffmpeg.available && ffprobe.available, ffmpeg, ffprobe }
         },
         note: "This checks local prerequisites only. It does not generate video, synthesize voices, or perform lip-sync."
