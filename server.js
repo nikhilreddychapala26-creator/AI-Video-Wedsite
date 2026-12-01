@@ -7,6 +7,7 @@ const handleHealth = require("./health-handler");
 const handleRender = require("./render-handler");
 const handleTts = require("./tts-handler");
 const handleLipSync = require("./lipsync-handler");
+const handleSceneVideo = require("./scene-video-handler");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -36,6 +37,8 @@ app.get("/api/health", handleHealth);
 app.post("/api/render", handleRender);
 app.post("/api/tts", handleTts);
 app.post("/api/lipsync", handleLipSync);
+app.post("/api/generate-video", handleSceneVideo);
+app.get("/video-generation", (req, res) => res.sendFile(path.join(__dirname, "video-generation.html")));
 
 if (require.main === module) {
     app.listen(PORT, () => console.log(`AI Video Studio server running at http://localhost:${PORT}`));
