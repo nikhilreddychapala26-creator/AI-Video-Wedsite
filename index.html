@@ -121,13 +121,27 @@ function addCharacter(c={}) {
  const appearance=document.createElement("textarea");appearance.placeholder="Appearance and visual identity";appearance.value=c.appearance||"";
  const clothing=document.createElement("textarea");clothing.placeholder="Clothing and accessories";clothing.value=c.clothing||"";
  const personality=document.createElement("textarea");personality.placeholder="Personality";personality.value=c.personality||"";
+ const voiceText=document.createElement("textarea");voiceText.placeholder="Dialogue to speak in this character voice";
+ const synthButton=document.createElement("button");synthButton.type="button";synthButton.textContent="Generate Character Voice (Piper)";
+ const voicePlayer=document.createElement("audio");voicePlayer.controls=true;voicePlayer.style.display="none";
+ synthButton.addEventListener("click",async()=>{
+  if(!name.value.trim()||!voiceText.value.trim()){status.textContent="Enter the character name and dialogue first.";return;}
+  synthButton.disabled=true;synthButton.textContent="Generating voice...";
+  try{
+   const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({character:name.value.trim(),text:voiceText.value.trim()})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Voice generation failed.");
+   voicePlayer.src=data.audio;voicePlayer.style.display="block";voicePlayer.load();status.textContent="Generated a local Piper voice for "+data.character+". Preview it in the character card.";
+  }catch(error){status.textContent="Character voice unavailable: "+error.message;}
+  finally{synthButton.disabled=false;synthButton.textContent="Generate Character Voice (Piper)";}
+ });
  const upload=document.createElement("input");upload.type="file";upload.accept="image/*";
  const img=document.createElement("img");img.alt="Character reference preview";
  upload.addEventListener("change",()=>{const f=upload.files&&upload.files[0];if(!f)return;if(!f.type.startsWith("image/")){status.textContent="Choose a valid image file.";upload.value="";return;}img.src=URL.createObjectURL(f);img.style.display="block";});
  const title=document.createElement("h3");title.textContent=c.name||"New Character";
  name.addEventListener("input",()=>title.textContent=name.value||"New Character");
  const remove=document.createElement("button");remove.type="button";remove.textContent="Remove Character";remove.addEventListener("click",()=>card.remove());
- card.append(title,name,role,age,appearance,clothing,personality);
+ card.append(title,name,role,age,appearance,clothing,personality);\n const voiceLabel=document.createElement("p");voiceLabel.className="small";voiceLabel.textContent="Optional local character dialogue voice (requires Piper setup)";\n card.append(voiceLabel,voiceText,synthButton,voicePlayer);
  const lab=document.createElement("p");lab.className="small";lab.textContent="Optional reference image (preview only)";
  card.append(lab,upload,img,remove);list.append(card);
 }
