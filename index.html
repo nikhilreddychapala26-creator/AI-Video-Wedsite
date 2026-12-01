@@ -57,7 +57,8 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
  <div class="audio-control" style="margin-top:14px">
   <label for="videoClips">Video clips to combine (MP4/MOV; clips should contain audio)</label>
   <input id="videoClips" type="file" accept="video/*" multiple>
-  <label for="voiceFiles">Optional character voice tracks (Piper WAV files)</label><input id="voiceFiles" type="file" accept="audio/*" multiple>\n  <label for="musicFile">Optional background music</label><input id="musicFile" type="file" accept="audio/*">
+  <label for="voiceFiles">Optional character voice tracks (Piper WAV files)</label><input id="voiceFiles" type="file" accept="audio/*" multiple>
+  <label for="musicFile">Optional background music</label><input id="musicFile" type="file" accept="audio/*">
   <label for="sfxFile">Optional sound effects track</label><input id="sfxFile" type="file" accept="audio/*">
   <button id="renderVideoBtn" type="button" style="margin-top:14px;width:100%">Render MP4 with FFmpeg</button>
   <p class="small">Local render only. Upload limit: 100 MB per file, up to 10 video clips and 10 voice tracks. The server needs FFmpeg and FFprobe installed and available on PATH. Music and SFX tracks loop for the clip duration.</p>
@@ -86,17 +87,20 @@ updateAudioMix();
 document.getElementById("renderVideoBtn").addEventListener("click", async () => {
  const clips=[...document.getElementById("videoClips").files];
  const music=document.getElementById("musicFile").files[0];
- const sfx=document.getElementById("sfxFile").files[0];\n const voices=[...document.getElementById("voiceFiles").files];
+ const sfx=document.getElementById("sfxFile").files[0];
+ const voices=[...document.getElementById("voiceFiles").files];
  const renderStatus=document.getElementById("renderStatus");
  const link=document.getElementById("renderDownload");
  if(!clips.length){renderStatus.textContent="Select at least one video clip.";return;}
  const form=new FormData();
  clips.forEach(file=>form.append("clips",file));
  if(music)form.append("music",music);
- if(sfx)form.append("sfx",sfx);\n voices.forEach(file=>form.append("voices",file));
+ if(sfx)form.append("sfx",sfx);
+ voices.forEach(file=>form.append("voices",file));
  const mix=currentAudioMix();
  form.append("aspectRatio",document.getElementById("aspectRatio").value);
- form.append("dialogueVolume",String(mix.dialogue));\n form.append("narrationVolume",String(mix.narration));
+ form.append("dialogueVolume",String(mix.dialogue));
+ form.append("narrationVolume",String(mix.narration));
  form.append("musicVolume",String(mix.music));
  form.append("sfxVolume",String(mix.sfx));
  const button=document.getElementById("renderVideoBtn");
@@ -141,7 +145,9 @@ function addCharacter(c={}) {
  const title=document.createElement("h3");title.textContent=c.name||"New Character";
  name.addEventListener("input",()=>title.textContent=name.value||"New Character");
  const remove=document.createElement("button");remove.type="button";remove.textContent="Remove Character";remove.addEventListener("click",()=>card.remove());
- card.append(title,name,role,age,appearance,clothing,personality);\n const voiceLabel=document.createElement("p");voiceLabel.className="small";voiceLabel.textContent="Optional local character dialogue voice (requires Piper setup)";\n card.append(voiceLabel,voiceText,synthButton,voicePlayer);
+ card.append(title,name,role,age,appearance,clothing,personality);
+ const voiceLabel=document.createElement("p");voiceLabel.className="small";voiceLabel.textContent="Optional local character dialogue voice (requires Piper setup)";
+ card.append(voiceLabel,voiceText,synthButton,voicePlayer);
  const lab=document.createElement("p");lab.className="small";lab.textContent="Optional reference image (preview only)";
  card.append(lab,upload,img,remove);list.append(card);
 }
