@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const handleStory = require("../story-handler");\nconst handleTts = require("../tts-handler");
+const handleStory = require("../story-handler");
+const handleTts = require("../tts-handler");
 function responseRecorder() { return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } }; }
 test("rejects an empty story", async () => {
  const res = responseRecorder();
@@ -34,4 +35,10 @@ test("clamps invalid format and duration to safe defaults", async (t) => {
  assert.match(prompt, /5 minutes/);
  assert.match(prompt, /Dialogue language: English/);
 });
-\ntest("rejects TTS requests without a character and dialogue", async () => {\n const res = responseRecorder();\n await handleTts({ body: { character: "", text: "" } }, res);\n assert.equal(res.statusCode, 400);\n assert.match(res.body.error, /required/i);\n});\n
+
+test("rejects TTS requests without a character and dialogue", async () => {
+ const res = responseRecorder();
+ await handleTts({ body: { character: "", text: "" } }, res);
+ assert.equal(res.statusCode, 400);
+ assert.match(res.body.error, /required/i);
+});
