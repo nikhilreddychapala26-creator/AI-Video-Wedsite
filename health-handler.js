@@ -15,7 +15,7 @@ async function checkFfmpeg() {
 async function checkFfprobe() {
     try {
         const { stdout } = await run("ffprobe", ["-version"], { timeout: 5000, windowsHide: true });
-        return { available: true, version: stdout.split("\\n")[0] || "FFprobe available" };
+        return { available: true, version: stdout.split("\n")[0] || "FFprobe available" };
     } catch {
         return { available: false, message: "FFprobe was not found on PATH." };
     }
