@@ -183,8 +183,8 @@ document.getElementById("generateScenesBtn").addEventListener("click", async () 
  button.disabled = true; button.textContent = "Generating Story Scenes...";
  status.textContent = "Building your scene-by-scene story using your character profiles...";
  section.hidden = false; output.textContent = "Generating scenes. Please wait...";
- const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\\n");
- const topicWithCast = topic + "\\n\\nUse these exact story character profiles and keep their names and visual identities consistent in every scene:\\n" + characterNotes;
+ const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\n");
+ const topicWithCast = topic + "\n\nUse these exact story character profiles and keep their names and visual identities consistent in every scene:\n" + characterNotes;
  try {
   const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),production:{aspectRatio:document.getElementById("aspectRatio").value,durationMinutes:Number(document.getElementById("durationMinutes").value),dialogueLanguage:document.getElementById("dialogueLanguage").value,voiceStyle:document.getElementById("voiceStyle").value}}) });
   const data = await response.json().catch(()=>({}));
@@ -213,8 +213,8 @@ document.getElementById("continueScenesBtn").addEventListener("click", async () 
   const fields = [...card.querySelectorAll("input:not([type=file]), textarea")];
   return { name: fields[0]?.value.trim() || "", role: fields[1]?.value.trim() || "", age: fields[2]?.value.trim() || "", appearance: fields[3]?.value.trim() || "", clothing: fields[4]?.value.trim() || "", personality: fields[5]?.value.trim() || "" };
  }).filter(c => c.name || c.role || c.appearance);
- const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\\n");
- const topicWithCast = topic + "\\n\\nCanonical character profiles (keep identities consistent):\\n" + characterNotes;
+ const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\n");
+ const topicWithCast = topic + "\n\nCanonical character profiles (keep identities consistent):\n" + characterNotes;
  const button = document.getElementById("continueScenesBtn");
  const output = document.getElementById("sceneOutput");
  button.disabled = true; button.textContent = "Continuing Story...";
@@ -224,7 +224,7 @@ document.getElementById("continueScenesBtn").addEventListener("click", async () 
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "Story continuation failed (HTTP " + response.status + ").");
   if (!data.story) throw new Error("The AI returned no additional scenes.");
-  const combined = previousScenes + "\\n\\n" + data.story;
+  const combined = previousScenes + "\n\n" + data.story;
   output.textContent = combined;
   localStorage.setItem("videoStoryScenes", combined);
   status.textContent = "More story scenes were added. You can continue again if the story still needs an ending.";
