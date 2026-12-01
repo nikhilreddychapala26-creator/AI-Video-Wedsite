@@ -20,11 +20,11 @@ async function getDuration(filePath) {
 
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 100 * 1024 * 1024, files: 12 }
+    limits: { fileSize: 100 * 1024 * 1024, files: 22 }
 }).fields([
     { name: "clips", maxCount: 10 },
     { name: "music", maxCount: 1 },
-    { name: "sfx", maxCount: 1 }
+    { name: "sfx", maxCount: 1 },\n    { name: "voices", maxCount: 10 }
 ]);
 
 function safeNumber(value, fallback) {
@@ -37,20 +37,20 @@ module.exports = function handleRender(req, res) {
         if (uploadError) return res.status(400).json({ error: uploadError.message });
         const clips = req.files?.clips || [];
         const music = req.files?.music?.[0];
-        const sfx = req.files?.sfx?.[0];
+        const sfx = req.files?.sfx?.[0];\n        const voices = req.files?.voices || [];
         if (!clips.length) return res.status(400).json({ error: "Upload at least one video clip in the clips field." });
         if (clips.some(file => !file.mimetype.startsWith("video/"))) {
             return res.status(400).json({ error: "Every clips upload must be a video file." });
         }
         if (music && !music.mimetype.startsWith("audio/")) return res.status(400).json({ error: "Music must be an audio file." });
-        if (sfx && !sfx.mimetype.startsWith("audio/")) return res.status(400).json({ error: "SFX must be an audio file." });
+        if (sfx && !sfx.mimetype.startsWith("audio/")) return res.status(400).json({ error: "SFX must be an audio file." });\n        if (voices.some(file => !file.mimetype.startsWith("audio/"))) return res.status(400).json({ error: "Every character voice upload must be an audio file." });
 
         const ratio = req.body?.aspectRatio === "16:9" ? "16:9" : "9:16";
         const width = ratio === "16:9" ? 1920 : 1080;
         const height = ratio === "16:9" ? 1080 : 1920;
         const dialogueVolume = safeNumber(req.body?.dialogueVolume, 100) / 100;
         const musicVolume = safeNumber(req.body?.musicVolume, 18) / 100;
-        const sfxVolume = safeNumber(req.body?.sfxVolume, 35) / 100;
+        const sfxVolume = safeNumber(req.body?.sfxVolume, 35) / 100;\n        const narrationVolume = safeNumber(req.body?.narrationVolume, 60) / 100;
         const workDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "ai-video-render-"));
         const outputDir = path.join(__dirname, "renders");
         const outputName = "video-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".mp4";
@@ -78,6 +78,13 @@ module.exports = function handleRender(req, res) {
                     args.push("-f", "lavfi", "-t", String(duration), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
                 }
             }
+            const voiceIndices = [];
+            for (let i = 0; i < voices.length; i++) {
+                const p = path.join(workDir, "voice-" + i + (path.extname(voices[i].originalname || "") || ".wav"));
+                await fs.promises.writeFile(p, voices[i].buffer);
+                voiceIndices.push(inputIndex++);
+                args.push("-i", p);
+            }
             let musicIndex = -1, sfxIndex = -1;
             if (music) {
                 const p = path.join(workDir, "music" + path.extname(music.originalname || ".mp3"));
@@ -100,7 +107,7 @@ module.exports = function handleRender(req, res) {
             const concatInputs = clips.map((_, i) => `[v${i}][a${i}]`).join("");
             filters.push(`${concatInputs}concat=n=${clips.length}:v=1:a=1[basev][basea]`);
             let audioLabel = "basea";
-            const mixInputs = ["[basea]"];
+            const mixInputs = ["[basea]"];\n            for (let i = 0; i < voiceIndices.length; i++) {\n                filters.push(`[${voiceIndices[i]}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${narrationVolume}[voice${i}]`);\n                mixInputs.push(`[voice${i}]`);\n            }
             if (musicIndex >= 0) {
                 filters.push(`[${musicIndex}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${musicVolume}[music]`);
                 mixInputs.push("[music]");
@@ -125,7 +132,7 @@ module.exports = function handleRender(req, res) {
                 resolution: width + "x" + height,
                 clipsCombined: clips.length,
                 musicMixed: Boolean(music),
-                sfxMixed: Boolean(sfx)
+                sfxMixed: Boolean(sfx),\n                characterVoiceTracksMixed: voices.length
             });
         } catch (error) {
             await fs.promises.rm(outputPath, { force: true }).catch(() => {});
