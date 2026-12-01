@@ -6,6 +6,18 @@ const { execFile } = require("node:child_process");
 const multer = require("multer");
 const run = promisify(execFile);
 
+async function hasAudioStream(filePath) {
+    const { stdout } = await run("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=index", "-of", "csv=p=0", filePath], { timeout: 10000, windowsHide: true });
+    return stdout.trim().length > 0;
+}
+
+async function getDuration(filePath) {
+    const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", filePath], { timeout: 10000, windowsHide: true });
+    const duration = Number(stdout.trim());
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Could not read clip duration.");
+    return duration;
+}
+
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 100 * 1024 * 1024, files: 12 }
@@ -47,12 +59,26 @@ module.exports = function handleRender(req, res) {
         try {
             await fs.promises.mkdir(outputDir, { recursive: true });
             const args = ["-y"];
+            const clipPaths = [];
             for (let i = 0; i < clips.length; i++) {
-                const filePath = path.join(workDir, "clip-" + i + path.extname(clips[i].originalname || ".mp4"));
+                const extension = path.extname(clips[i].originalname || "") || ".mp4";
+                const filePath = path.join(workDir, "clip-" + i + extension);
                 await fs.promises.writeFile(filePath, clips[i].buffer);
+                clipPaths.push(filePath);
                 args.push("-i", filePath);
             }
-            let musicIndex = -1, sfxIndex = -1, inputIndex = clips.length;
+            const audioInputForClip = [];
+            let inputIndex = clips.length;
+            for (let i = 0; i < clipPaths.length; i++) {
+                if (await hasAudioStream(clipPaths[i])) {
+                    audioInputForClip.push(i);
+                } else {
+                    const duration = await getDuration(clipPaths[i]);
+                    audioInputForClip.push(inputIndex++);
+                    args.push("-f", "lavfi", "-t", String(duration), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
+                }
+            }
+            let musicIndex = -1, sfxIndex = -1;
             if (music) {
                 const p = path.join(workDir, "music" + path.extname(music.originalname || ".mp3"));
                 await fs.promises.writeFile(p, music.buffer);
@@ -69,7 +95,7 @@ module.exports = function handleRender(req, res) {
             const filters = [];
             for (let i = 0; i < clips.length; i++) {
                 filters.push(`[${i}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}]`);
-                filters.push(`[${i}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${dialogueVolume}[a${i}]`);
+                filters.push(`[${audioInputForClip[i]}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${dialogueVolume}[a${i}]`);
             }
             const concatInputs = clips.map((_, i) => `[v${i}][a${i}]`).join("");
             filters.push(`${concatInputs}concat=n=${clips.length}:v=1:a=1[basev][basea]`);
