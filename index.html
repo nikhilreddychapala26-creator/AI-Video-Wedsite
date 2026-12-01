@@ -34,6 +34,7 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:
   <div class="audio-control"><label for="durationMinutes">Target duration</label><select id="durationMinutes"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option></select></div>
   <div class="audio-control"><label for="dialogueLanguage">Dialogue language</label><select id="dialogueLanguage"><option value="English">English</option><option value="Telugu">Telugu</option><option value="English and Telugu">English + Telugu</option></select></div>
   <div class="audio-control"><label for="voiceStyle">Character voice direction</label><select id="voiceStyle"><option value="Distinct consistent voices per character">Distinct consistent voices per character</option><option value="Natural conversational voices">Natural conversational voices</option><option value="Expressive animated voices">Expressive animated voices</option></select></div>
+  <div class="audio-control"><label for="animationMode">Animation format</label><select id="animationMode"><option value="3D">3D Animation</option><option value="2D">2D Animation</option><option value="Mixed 2D + 3D">Mixed 2D + 3D</option></select></div>
  </div>
  <p class="small">These settings guide the storyboard and production brief. Actual video rendering, voice synthesis, lip-sync and MP4 export require connected generation/rendering services.</p>
 </section>
@@ -186,7 +187,7 @@ createBtn.addEventListener("click",async()=>{
  createBtn.disabled=true;createBtn.textContent="Creating your cast...";
  status.textContent="Reading your story and designing original characters...";
  try{
-  const response=await fetch("/api/characters",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({story:topic,style:document.getElementById("style").value})});
+  const response=await fetch("/api/characters",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({story:topic,style:document.getElementById("style").value,animationMode:document.getElementById("animationMode").value})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Character creation failed (HTTP "+response.status+").");
   list.replaceChildren();data.characters.forEach(addCharacter);
@@ -215,7 +216,7 @@ document.getElementById("generateScenesBtn").addEventListener("click", async () 
  const characterNotes = characters.map((c,i) => `Character ${i+1}: ${c.name}; role: ${c.role}; age: ${c.age}; appearance: ${c.appearance}; clothing: ${c.clothing}; personality: ${c.personality}`).join("\n");
  const topicWithCast = topic + "\n\nUse these exact story character profiles and keep their names and visual identities consistent in every scene:\n" + characterNotes;
  try {
-  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),production:{aspectRatio:document.getElementById("aspectRatio").value,durationMinutes:Number(document.getElementById("durationMinutes").value),dialogueLanguage:document.getElementById("dialogueLanguage").value,voiceStyle:document.getElementById("voiceStyle").value}}) });
+  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),production:{aspectRatio:document.getElementById("aspectRatio").value,durationMinutes:Number(document.getElementById("durationMinutes").value),dialogueLanguage:document.getElementById("dialogueLanguage").value,voiceStyle:document.getElementById("voiceStyle").value,animationMode:document.getElementById("animationMode").value}}) });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "Scene generation failed (HTTP " + response.status + ").");
   if (!data.story) throw new Error("The AI returned an empty scene plan. Please try again.");
@@ -249,7 +250,7 @@ document.getElementById("continueScenesBtn").addEventListener("click", async () 
  button.disabled = true; button.textContent = "Continuing Story...";
  status.textContent = "Continuing from the last generated scene. Please keep this page open...";
  try {
-  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),production:{aspectRatio:document.getElementById("aspectRatio").value,durationMinutes:Number(document.getElementById("durationMinutes").value),dialogueLanguage:document.getElementById("dialogueLanguage").value,voiceStyle:document.getElementById("voiceStyle").value},continuation:true,previousScenes}) });
+  const response = await fetch("/api/story", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({topic:topicWithCast,style:document.getElementById("style").value,audioMix:currentAudioMix(),production:{aspectRatio:document.getElementById("aspectRatio").value,durationMinutes:Number(document.getElementById("durationMinutes").value),dialogueLanguage:document.getElementById("dialogueLanguage").value,voiceStyle:document.getElementById("voiceStyle").value,animationMode:document.getElementById("animationMode").value},continuation:true,previousScenes}) });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "Story continuation failed (HTTP " + response.status + ").");
   if (!data.story) throw new Error("The AI returned no additional scenes.");
