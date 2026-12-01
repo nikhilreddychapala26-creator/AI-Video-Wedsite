@@ -1,24 +1,24 @@
 # AI Video Studio
 
-A story-to-storyboard web app built with Express and a local Ollama model.
+A story-to-storyboard web app built with Express and a local Ollama model, with a local FFmpeg-based MP4 assembly endpoint.
 
 ## Current workflow
 
 1. Enter a story and choose a visual style.
 2. Generate story-specific character profiles with Ollama.
-3. Edit the cast and add reference-image previews (currently browser-local previews only).
-4. Choose a target aspect ratio (9:16 or 16:9), runtime (5, 10, 15, or 20 minutes), dialogue language (English, Telugu, or both), and voice direction.
-5. Generate or continue a continuity-aware storyboard. The production settings are included in the prompt, along with scene pacing and dialogue/lip-sync preparation notes.
-6. Adjust dialogue, narration, music, and SFX mix targets. These are planning values, not yet a rendered audio mix.
-7. Check local prerequisites at `GET /api/health`. The endpoint reports whether Ollama and FFmpeg are reachable/installed.
+3. Edit the cast and add reference-image previews. Reference images are currently browser-local previews; they are not sent to a generation model.
+4. Choose 9:16 or 16:9, 5/10/15/20-minute storyboard runtime, English/Telugu/bilingual dialogue instructions, and character voice direction.
+5. Generate or continue a continuity-aware storyboard with scene pacing and dialogue/performance directions.
+6. Upload up to 10 existing video clips, plus optional background music and SFX tracks, then request an MP4 assembly.
+7. Check local prerequisites at `GET /api/health` for Ollama, FFmpeg and FFprobe.
 
 ## Run locally
 
 Requirements:
-- Node.js (a current LTS release)
+- Node.js 22 or a current compatible LTS release
 - Ollama running at `http://127.0.0.1:11434`
 - A model available in Ollama (default: `llama3.2`)
-- FFmpeg on PATH for future local MP4 rendering
+- FFmpeg and FFprobe installed and available on PATH
 
 Install and start:
 
@@ -35,26 +35,32 @@ Optional environment variables:
 - `OLLAMA_BASE_URL` — Ollama URL (default `http://127.0.0.1:11434`)
 - `OLLAMA_MODEL` — model name (default `llama3.2`)
 
-## Important capability boundaries
+## MP4 assembly
 
-This branch adds production settings and storyboard instructions, not a complete video renderer. It does **not** yet generate video clips, synthesize character voices, enforce generated-image identity, perform real lip-sync, mix audio files, or export a finished MP4. Those require selecting and connecting image/video, TTS, lip-sync and rendering providers. The reference-image upload currently previews the image in the browser and does not upload it to a generation provider.
+The website's Render MP4 panel posts to `POST /api/render`. Upload video files using the `clips` field, and optional audio files using `music` and `sfx`. The renderer normalizes clips to the selected 9:16 or 16:9 canvas, joins them in upload order, mixes optional looping audio tracks, and encodes H.264/AAC MP4 output. Clips without an audio stream receive a generated silent audio track so they can be concatenated with clips that contain audio.
+
+Limits: 10 video clips, 100 MB per uploaded file, 12 files per request. Rendering is performed on the machine running the Node server; keep the page open until it finishes. Generated files are stored in the ignored `renders/` directory and served from `/renders/<filename>`.
+
+## Capability boundaries
+
+This is an editing/assembly step for **existing uploaded clips**. It does not create video clips from text or images. The storyboard's face/wardrobe continuity instructions do not guarantee identical generated faces. Reference images are not yet passed to an image/video generation provider. Actual character-specific TTS voice generation and real lip-sync are not yet connected. Music/SFX tracks can be mixed during MP4 assembly, but the app does not yet generate those audio assets.
 
 ## Implemented in this branch
 
 - Preserve the existing Express/Ollama story and character workflow.
-- 9:16 and 16:9 output targets.
+- 9:16 and 16:9 storyboard and render targets.
 - 5/10/15/20-minute storyboard runtime targets.
 - English, Telugu, or bilingual dialogue instructions.
-- Per-character voice direction and dialogue labels in storyboard prompts.
-- Existing character continuity bible and wardrobe/prop continuity prompts.
-- Existing audio mix target controls.
-- Local Ollama and FFmpeg readiness diagnostic endpoint.
+- Character voice direction and storyboard continuity prompts.
+- Browser-side reference image preview.
+- Local Ollama/FFmpeg/FFprobe readiness endpoint.
+- FFmpeg MP4 assembly for uploaded clips, with optional music/SFX mixing.
+- Automated tests for story production settings and a GitHub Actions workflow for syntax checks and tests.
 
-## Not yet implemented
+## Still requiring provider integration
 
-- Provider-backed image/video generation.
+- Text/image-to-video generation.
 - Persistent reference-image storage and provider-side character conditioning.
-- Actual TTS voice generation and stable per-character voice IDs.
-- Real audio mixing/ducking and sound-effect rendering.
-- Lip-sync generation.
-- FFmpeg assembly/export pipeline and end-to-end MP4 tests.
+- Character-specific TTS voice IDs and speech synthesis.
+- Real lip-sync generation.
+- Automated end-to-end tests using real video and audio fixtures.
