@@ -66,6 +66,6 @@ module.exports = async function handleHealth(req, res) {
             lipSync,
             mp4RenderingTool: { available: ffmpeg.available && ffprobe.available, ffmpeg, ffprobe }
         },
-        note: "This checks local prerequisites only. It does not generate video, synthesize voices, or perform lip-sync."
+        note: "This checks local prerequisites. Piper TTS and Wav2Lip are available only when their local models and dependencies are configured; AI video clip generation is not connected."
     });
 };
